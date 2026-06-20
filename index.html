@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全球新能源换电站网络规划与空间分析工具</title>
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+    <div class="dashboard-container">
+        
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-logo">
+                <i class="fa-solid fa-charging-station logo-icon"></i>
+                <div class="logo-text">
+                    <h1>Aulton <span>奥动选址规划工具</span></h1>
+                    <p>Global Swapping Network Layout Engine</p>
+                </div>
+            </div>
+            
+            <!-- Global City Searcher & List Dropdown -->
+            <div class="city-selector-bar">
+                <div class="selector-group">
+                    <span class="bar-label"><i class="fa-solid fa-earth-asia"></i> 城市选择</span>
+                    <select id="selectPredefinedCity" class="custom-select header-select">
+                        <option value="jakarta" selected>🇮🇩 雅加达 (Jakarta)</option>
+                        <option value="bangkok">🇹🇭 曼谷 (Bangkok)</option>
+                        <option value="singapore">🇸🇬 新加坡 (Singapore)</option>
+                        <option value="shanghai">🇨🇳 上海 (Shanghai)</option>
+                        <option value="munich">🇩累黑 (Munich)</option>
+                        <option value="tokyo">🇯🇵 东京 (Tokyo)</option>
+                        <option value="london">🇬🇧 伦敦 (London)</option>
+                        <option value="paris">🇫🇷 巴黎 (Paris)</option>
+                        <option value="newyork">🇺🇸 纽约 (New York)</option>
+                        <option value="sydney">🇦🇺 悉尼 (Sydney)</option>
+                    </select>
+                </div>
+                
+                <div class="search-group">
+                    <input type="text" id="inputCitySearch" placeholder="🔍 搜索全球其他城市..." class="custom-input search-input">
+                    <button id="btnCitySearch" class="search-btn">
+                        <i class="fa-solid fa-magnifying-glass-location"></i> 定位规划
+                    </button>
+                </div>
+                
+                <!-- Live OSM Loading Status -->
+                <div id="osmLoadStatus" class="osm-status-indicator">
+                    <i class="fa-solid fa-circle-nodes pulse-green"></i> <span>正在检索交通热力点...</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <button id="btnExport" class="action-btn secondary-btn">
+                    <i class="fa-solid fa-file-pdf"></i> 导出规划报告
+                </button>
+                <button id="btnReset" class="action-btn icon-btn" title="重置参数">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Workspace -->
+        <div class="dashboard-workspace">
+            
+            <!-- Left Sidebar: Controls & Live KPIs (Compact Column) -->
+            <aside class="left-panel scrollable-panel">
+                <!-- 1. City Intro Card -->
+                <div class="panel-section">
+                    <h2 class="section-title"><i class="fa-solid fa-city"></i> 当前城市规划剖析</h2>
+                    <div class="city-intro-card" id="cityIntroCard">
+                        <div class="city-name-en" id="introCityName">JAKARTA</div>
+                        <p class="city-desc" id="introCityDesc">雅加达正积极推动公共交通和出租车车队的全面电动化以缓解严重空气污染。高密度的市区车流和热带多雨气候，使得高效率、集约化的换电站成为补能网络的最佳基石。</p>
+                        <div class="city-stats-grid">
+                            <div class="stat-mini">
+                                <span class="lbl">规划面积</span>
+                                <span class="val" id="statArea">661 km²</span>
+                            </div>
+                            <div class="stat-mini">
+                                <span class="lbl">路网干线</span>
+                                <span class="val" id="statRoads">480 km</span>
+                            </div>
+                            <div class="stat-mini">
+                                <span class="lbl">渗透规划</span>
+                                <span class="val" id="statTarget">EV-Ready</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Slider & Number Inputs -->
+                <div class="panel-section">
+                    <h2 class="section-title"><i class="fa-solid fa-sliders"></i> 网络参数输入</h2>
+                    
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>拟建站总数 (Stations)</span>
+                            <div class="num-input-container">
+                                <input type="number" id="inputStationCountNum" min="3" max="200" value="10" class="custom-num-input">
+                                <span class="num-unit">站</span>
+                            </div>
+                        </div>
+                        <input type="range" id="inputStationCount" min="3" max="200" value="10" class="custom-slider">
+                        <div class="slider-marks">
+                            <span>3</span>
+                            <span>50</span>
+                            <span>120</span>
+                            <span>200</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>入网车辆总数 (Fleet)</span>
+                            <div class="num-input-container">
+                                <input type="number" id="inputFleetSizeNum" min="300" max="50000" step="100" value="1500" class="custom-num-input">
+                                <span class="num-unit">辆</span>
+                            </div>
+                        </div>
+                        <input type="range" id="inputFleetSize" min="300" max="50000" step="100" value="1500" class="custom-slider">
+                        <div class="slider-marks">
+                            <span>300</span>
+                            <span>15k</span>
+                            <span>35k</span>
+                            <span>50k</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label">
+                            <span>车辆类型比重 (Ratio)</span>
+                            <span class="control-value" id="valVehicleRatio">出租车 85%</span>
+                        </div>
+                        <div class="ratio-bar-container">
+                            <input type="range" id="inputVehicleRatio" min="0" max="100" value="85" class="custom-slider ratio-slider">
+                            <div class="ratio-labels">
+                                <span>出租 (Taxi)</span>
+                                <span>网约 (Ride)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">
+                            <span>规划设备型号</span>
+                        </label>
+                        <select id="selectDeviceModel" class="custom-select">
+                            <option value="AP7" selected>AP7 型换电站 (18仓 / 740次日容量)</option>
+                            <option value="AP8">AP8 型换电站 (36仓 / 1100次日容量)</option>
+                            <option value="AP7S">AP7S 紧凑型换电站 (16仓 / 540次日容量)</option>
+                        </select>
+                    </div>
+
+                    <button id="btnOptimize" class="btn-optimize glow-btn">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> 遗传算法寻优空间布局
+                    </button>
+                </div>
+
+                <!-- 3. Network KPIs -->
+                <div class="panel-section">
+                    <h2 class="section-title"><i class="fa-solid fa-chart-pie"></i> 网络效能预测</h2>
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-blue"><i class="fa-solid fa-car-side"></i></div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">日均换电需求</span>
+                                <div class="kpi-value" id="kpiTotalDemand">2,500 <span class="unit">次</span></div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-teal"><i class="fa-solid fa-bolt"></i></div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">设计日服务能力</span>
+                                <div class="kpi-value" id="kpiTotalCapacity">7,400 <span class="unit">次</span></div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-orange"><i class="fa-solid fa-route"></i></div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">综合寻站距离</span>
+                                <div class="kpi-value" id="kpiSearchDist">7.2 <span class="unit">KM</span></div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon icon-purple"><i class="fa-solid fa-clock"></i></div>
+                            <div class="kpi-content">
+                                <span class="kpi-label">平均寻站耗时</span>
+                                <div class="kpi-value" id="kpiSearchTime">11.3 <span class="unit">Min</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Balance calculations -->
+                <div class="panel-section" style="margin-bottom: 0;">
+                    <h2 class="section-title"><i class="fa-solid fa-scale-balanced"></i> 供需平衡分析</h2>
+                    <div class="balance-status-panel" id="balanceStatusPanel">
+                        <div class="balance-header">
+                            <h3>网路匹配计算</h3>
+                            <span class="status-badge badge-warning" id="balanceBadge">站点缺口</span>
+                        </div>
+                        <div class="balance-body">
+                            <div class="balance-row">
+                                <span>设备负荷率 (Avg. Util):</span>
+                                <strong id="valAvgUtil">33.0%</strong>
+                            </div>
+                            <div class="balance-row">
+                                <span>换电能力盈缺 (Swaps Gap):</span>
+                                <strong class="text-warning" id="valServiceDeficit">-946 次/日</strong>
+                            </div>
+                            <div class="balance-row">
+                                <span>配套建站缺口 (Shortage):</span>
+                                <strong class="text-warning" id="valStationDeficit">-4 站</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right Main Area: Map-Dominant Layout -->
+            <main class="main-content-area">
+                
+                <!-- Map Panel (Takes maximum space) -->
+                <section class="map-section-panel">
+                    <div class="panel-header-toolbar">
+                        <h2 class="panel-title"><i class="fa-solid fa-map-location-dot"></i> 空间规划与寻优拓扑网络</h2>
+                        <div class="map-layer-controls">
+                            <label class="layer-toggle">
+                                <input type="checkbox" id="chkHeatmap" checked>
+                                <span class="custom-chk"></span> 运力供给热力图
+                            </label>
+                            <label class="layer-toggle">
+                                <input type="checkbox" id="chkMobility" checked>
+                                <span class="custom-chk"></span> 出行需求热力图
+                            </label>
+                            <label class="layer-toggle">
+                                <input type="checkbox" id="chkNetwork" checked>
+                                <span class="custom-chk"></span> 寻址网络拓扑
+                            </label>
+                            <label class="layer-toggle">
+                                <input type="checkbox" id="chkRadius" checked>
+                                <span class="custom-chk"></span> 5KM覆盖半径
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="map-wrapper">
+                        <!-- Leaflet Container -->
+                        <div id="map"></div>
+                        
+                        <!-- Map Floating HUD -->
+                        <div class="map-hud-overlay">
+                            <div class="hud-item">
+                                <span class="hud-label">网络覆盖率</span>
+                                <span class="hud-val highlight-cyan" id="hudConnectivity">95.0%</span>
+                            </div>
+                            <div class="hud-item">
+                                <span class="hud-label">最大干线连通距</span>
+                                <span class="hud-val highlight-orange" id="hudMaxDistance">12.8 KM</span>
+                            </div>
+                        </div>
+
+                        <!-- Map Legend -->
+                        <div class="map-legend">
+                            <div class="legend-title">图例</div>
+                            <div class="legend-item"><span class="legend-color marker-core"></span> 核心站点 (交通枢纽/商业中心)</div>
+                            <div class="legend-item"><span class="legend-color marker-backbone"></span> 骨干站点 (干线走廊/枢纽接口)</div>
+                            <div class="legend-item"><span class="legend-color marker-coverage"></span> 覆盖站点 (密集社区/外围接入)</div>
+                            <div class="legend-item"><span class="legend-color line-network"></span> 寻址路线拓扑网</div>
+                            <div class="legend-item"><span class="legend-gradient gradient-supply"></span> 运力供给热度</div>
+                            <div class="legend-item"><span class="legend-gradient gradient-demand"></span> 出行需求热度</div>
+                        </div>
+                        
+                        <!-- Floating Collapsible Button -->
+                        <button id="btnToggleDrawer" class="toggle-drawer-btn" title="收起/展开底端数据面板">
+                            <i class="fa-solid fa-chevron-down"></i> 收起分析面板
+                        </button>
+                    </div>
+                </section>
+                
+                <!-- Bottom Collapsible Analysis Drawer (Table, Yellow sheet, and Charts) -->
+                <footer class="dashboard-footer" id="dataDrawer">
+                    <div class="drawer-grid">
+                        
+                        <!-- 1. Spreadsheet Ledger -->
+                        <div class="drawer-column column-ledger">
+                            <div class="column-header">
+                                <span><i class="fa-solid fa-table"></i> 换电站网络详细规划清单 (Ledger)</span>
+                            </div>
+                            <div class="spreadsheet-wrapper">
+                                <table class="excel-table" id="excelStationTable">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 45px;">序号</th>
+                                            <th style="width: 80px;">类型</th>
+                                            <th>站名</th>
+                                            <th style="width: 70px;">型号</th>
+                                            <th style="width: 70px;">舱位数</th>
+                                            <th style="width: 80px;">服务能力</th>
+                                            <th style="width: 80px;">预估利用率</th>
+                                            <th style="width: 80px;">换电负荷</th>
+                                            <th style="width: 90px;">站点定位</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="excelTableBody">
+                                        <!-- Populated via Javascript -->
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="summary-row">
+                                            <td>汇总</td>
+                                            <td>-</td>
+                                            <td id="lblTotalStationRow">10 站</td>
+                                            <td id="lblDeviceConfigRow">AP7</td>
+                                            <td id="lblTotalCompartmentRow">180 仓</td>
+                                            <td id="lblTotalCapacityRow">7,400 次</td>
+                                            <td id="lblAvgUtilRow">33%</td>
+                                            <td id="lblTotalSwapsRow">2,440 次</td>
+                                            <td>-</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- 2. Yellow Analysis Excel Balance Sheet -->
+                        <div class="drawer-column column-yellow-sheet">
+                            <div class="column-header">
+                                <span><i class="fa-solid fa-calculator"></i> 网络使用计算平衡表</span>
+                            </div>
+                            <div class="summary-balance-sheet">
+                                <div class="balance-sheet-header">入网运营概览</div>
+                                <div class="sheet-section">
+                                    <div class="sheet-grid">
+                                        <div class="sheet-cell header-cell">车辆类型</div>
+                                        <div class="sheet-cell header-cell">入网数</div>
+                                        <div class="sheet-cell header-cell">均需求</div>
+                                        
+                                        <div class="sheet-cell">出租 (Taxi)</div>
+                                        <div class="sheet-cell value-cell" id="sheetTaxiCount">1,275 辆</div>
+                                        <div class="sheet-cell value-cell" id="sheetTaxiDemand">1.75 次</div>
+                                        
+                                        <div class="sheet-cell">网约 (Ride)</div>
+                                        <div class="sheet-cell value-cell" id="sheetRideCount">225 辆</div>
+                                        <div class="sheet-cell value-cell" id="sheetRideDemand">1.00 次</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="sheet-section">
+                                    <div class="sheet-row">
+                                        <span>日单站设计负荷:</span>
+                                        <strong id="sheetStationServiceCap">740 次</strong>
+                                    </div>
+                                    <div class="sheet-row">
+                                        <span>站均目标换电数:</span>
+                                        <strong id="sheetStationAvgTarget">244 次</strong>
+                                    </div>
+                                    <div class="sheet-row">
+                                        <span>设备运营舱位总数:</span>
+                                        <strong id="sheetTotalSlots">180 仓</strong>
+                                    </div>
+                                </div>
+
+                                <div class="sheet-section calculation-gap-highlight">
+                                    <div class="gap-row">
+                                        <span>总日换电需求:</span>
+                                        <strong id="sheetTotalDemandVal">2,238 次</strong>
+                                    </div>
+                                    <div class="gap-row">
+                                        <span>目标日服务能力:</span>
+                                        <strong id="sheetTotalCapacityVal">2,442 次</strong>
+                                    </div>
+                                    <div class="gap-row alert-text" id="sheetGapServiceRow">
+                                        <span>能力差额 (次/日):</span>
+                                        <strong id="sheetServiceGapVal">+204 次</strong>
+                                    </div>
+                                    <div class="gap-row alert-text" id="sheetGapStationRow">
+                                        <span>配套站点差额:</span>
+                                        <strong id="sheetStationGapVal">+0.84 站</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Small Mini Charts -->
+                        <div class="drawer-column column-charts">
+                            <div class="column-header">
+                                <span><i class="fa-solid fa-chart-simple"></i> 配比分析</span>
+                            </div>
+                            <div class="drawer-charts-wrapper">
+                                <div class="mini-chart-container">
+                                    <canvas id="chartDemandSupply"></canvas>
+                                </div>
+                                <div class="mini-chart-container">
+                                    <canvas id="chartStationRoles"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </footer>
+                
+            </main>
+            
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Leaflet Heatmap Plugin -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- App Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
